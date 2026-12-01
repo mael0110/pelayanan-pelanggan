@@ -239,6 +239,12 @@ const sumberAduanText = computed(() => {
   return val || '-'
 })
 
+const namaPenerimaText = computed(() => {
+  return detailPelanggan.value && detailPelanggan.value.penerima && detailPelanggan.value.penerima.namaUser
+    ? detailPelanggan.value.penerima.namaUser
+    : '-'
+})
+
 const namaOperatorText = computed(() => {
   return detailPelanggan.value && detailPelanggan.value.penangani && detailPelanggan.value.penangani.namaUser
     ? detailPelanggan.value.penangani.namaUser
@@ -707,6 +713,10 @@ const removePhoto = (index) => {
 
             <div class="space-y-2.5 md:space-y-3 text-xs">
               <div class="grid grid-cols-3 gap-2 items-start">
+                <span class="font-semibold text-app-secondary">Penerima</span>
+                <span class="col-span-2 font-light ">{{ namaPenerimaText }}</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 items-start">
                 <span class="font-semibold text-app-secondary">Operator</span>
                 <span class="col-span-2 font-light ">{{ namaOperatorText }}</span>
               </div>
@@ -891,28 +901,25 @@ const removePhoto = (index) => {
                     title="Hapus foto"
                     class="absolute top-1.5 right-1.5 p-1 rounded-full bg-red-600/90 hover:bg-red-700 text-white shadow-sm transition"
                   >
-                    <X class="w-3.5 h-3.5 stroke-[2.5]" />
+                    <X class="w-3 h-3 stroke-[2.5]" />
                   </button>
                 </div>
               </div>
 
-              <!-- Placeholder Jika Tidak Ada Foto -->
-              <div 
-                v-else 
-                class="w-full h-44 md:h-40 bg-gray-300 md:bg-gray-200 rounded-2xl overflow-hidden flex items-center justify-center border border-gray-200"
-              >
-                <span class="text-xs font-normal text-gray-400">Tidak ada foto</span>
+              <!-- Placeholder Jika Belum Ada Foto -->
+              <div v-else class="w-full h-44 md:h-40 bg-gray-300 md:bg-gray-200 rounded-2xl overflow-hidden flex items-center justify-center border border-gray-200">
+                <span class="text-xs text-gray-500">Tidak ada foto</span>
               </div>
-              
+
               <input 
                 ref="photoInput" 
                 type="file" 
-                accept="image/*"
+                accept="image/*" 
                 multiple
                 class="hidden" 
                 @change="handlePhotoChange"
               />
-
+              
               <div v-if="canEdit" class="flex items-center gap-2.5">
                 <button 
                   v-if="fotoList.length < MAX_FILES"
@@ -920,56 +927,44 @@ const removePhoto = (index) => {
                   @click="triggerPhotoUpload"
                   class="bg-amber-400 hover:bg-amber-500 text-white text-xs font-medium px-4 py-2 rounded-xl shadow-xs transition"
                 >
-                  Tambah File
+                  Tambah Foto
                 </button>
-                <span class="text-[11px] text-gray-500">Maks. 10MB per file</span>
+                <span class="text-[11px] text-gray-500">Maks. 10MB per foto</span>
               </div>
             </div>
 
-            <!-- Tombol Utama (Terima Keluhan / Simpan Perubahan) - Hanya Super Admin & OP -->
-            <div class="pt-2" v-if="canManageDokumen && !isSelesai"> 
+            <!-- Tombol Submit / Edit Dokumen / Terima Keluhan -->
+            <div v-if="canManageDokumen && (isPending || isOnProgress || isSelesai)" class="pt-2 md:pt-4 flex justify-end gap-2">
               <button 
+                v-if="isSelesai && !isEditingSelesai"
+                @click="mulaiEditDokumen" 
                 type="button"
-                @click="handleAction"
-                :disabled="isSubmitting"
-                :class="{
-                  'bg-app-primary hover:opacity-90': isPending,
-                  'bg-app-success hover:opacity-90': isOnProgress
-                }"
-                class="w-full sm:w-auto text-white text-xs font-semibold px-6 py-2.5 rounded-xl shadow-xs transition disabled:opacity-50"
-              >
-                <span v-if="isSubmitting">Memproses...</span>
-                <span v-else>{{ isPending ? 'Terima Keluhan' : 'Simpan Perubahan' }}</span>
-              </button>
-            </div>
-
-            <!-- Tombol Edit / Simpan / Batal saat Status SELESAI - Hanya Super Admin & OP -->
-            <div class="pt-2 flex items-center gap-2.5" v-else-if="canManageDokumen && isSelesai">
-              <button 
-                v-if="!isEditingSelesai"
-                type="button"
-                @click="mulaiEditDokumen"
-                class="w-full sm:w-auto bg-amber-400 hover:bg-amber-500 text-white text-xs font-semibold px-6 py-2.5 rounded-xl shadow-xs transition"
+                class="bg-app-warning hover:opacity-90 text-white text-xs font-semibold px-6 py-2.5 rounded-xl shadow-sm transition"
               >
                 Edit Dokumen
               </button>
 
               <template v-else>
                 <button 
-                  type="button"
-                  @click="handleAction"
+                  v-if="isSelesai && isEditingSelesai"
+                  @click="batalEditDokumen" 
                   :disabled="isSubmitting"
-                  class="w-full sm:w-auto bg-app-success hover:opacity-90 text-white text-xs font-semibold px-6 py-2.5 rounded-xl shadow-xs transition disabled:opacity-50"
-                >
-                  {{ isSubmitting ? 'Memproses...' : 'Simpan Perubahan' }}
-                </button>
-                <button 
                   type="button"
-                  @click="batalEditDokumen"
-                  :disabled="isSubmitting"
-                  class="w-full sm:w-auto bg-gray-400 hover:bg-gray-500 text-white text-xs font-semibold px-6 py-2.5 rounded-xl shadow-xs transition disabled:opacity-50"
+                  class="bg-gray-400 hover:opacity-90 text-white text-xs font-semibold px-5 py-2.5 rounded-xl shadow-sm transition disabled:opacity-50"
                 >
                   Batal
+                </button>
+
+                <button 
+                  @click="handleAction" 
+                  :disabled="isSubmitting"
+                  :class="{
+                    'bg-app-warning hover:opacity-90': isPending,
+                    'bg-app-success hover:opacity-90': isOnProgress || isSelesai
+                  }"
+                  class="text-white text-xs font-semibold px-6 py-2.5 rounded-xl shadow-sm transition disabled:opacity-50"
+                >
+                  {{ isSubmitting ? 'Memproses...' : (isPending ? 'Terima Keluhan' : 'Simpan Perubahan') }}
                 </button>
               </template>
             </div>
