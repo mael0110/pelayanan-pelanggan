@@ -435,7 +435,7 @@ const formatStatus = (status) => {
                                 <!-- Kolom "No" disembunyikan di Mobile sesuai gambar -->
                                 <th class="hidden md:table-cell pb-3.5 w-12 font-medium">No</th>
                                 <th class="pb-2 md:pb-3.5 font-medium leading-tight text-center">Nama<br class="md:hidden"/> Pelanggan</th>
-                                <th class="md:hidden pb-2 font-medium leading-tight text-center">No.<br/> PDAM</th>
+                                <th class="pb-2 md:pb-3.5 font-medium leading-tight text-center">No.<br class="md:hidden"/> PDAM</th>
                                 <th class="pb-2 md:pb-3.5 font-medium text-center">Keluhan</th>
                                 <th class="pb-2 md:pb-3.5 font-medium text-center">Status</th>
                                 <th class="pb-2 md:pb-3.5 font-medium text-center">Tanggal</th>
@@ -461,7 +461,7 @@ const formatStatus = (status) => {
                             <tr v-else v-for="(item, index) in filterPelanggan" :key="item.idPengaduan || index" class="hover:bg-gray-50 transition">
                                 <td class="hidden md:table-cell py-3 font-normal">{{ index + 1 }}</td>
                                 <td class="py-2.5 md:py-3 font-normal text-center">{{ item.pelanggan.namaPelanggan || '-' }}</td>
-                                <td class="md:hidden py-2.5 font-normal text-center whitespace-nowrap">{{ item.pelanggan.noKontakPdam || '-' }}</td>
+                                <td class="py-2.5 md:py-3 font-normal text-center whitespace-nowrap">{{ item.pelanggan.noKontakPdam || '-' }}</td>
                                 <td class="py-2.5 md:py-3 font-normal text-center max-w-[100px] truncate">{{ item.keluhan || '-' }}</td>
                                 <td class="py-2.5 md:py-3 font-normal text-center">
                                     <span :class="{
