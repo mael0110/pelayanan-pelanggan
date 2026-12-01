@@ -178,11 +178,9 @@ const submitForm = async () => {
     if (!canManagePelanggan.value) return
     if (isSubmitting.value) return
     errorMessage.value = ''
-    // cek field kosong
+    // cek field kosong (No. HP dan No. Kontak PDAM opsional & bisa berupa teks atau nomor)
     if (
         !form.value.namaPelanggan?.trim() ||
-        !form.value.noTelp?.trim() ||
-        !form.value.noPdam?.trim() ||
         !form.value.alamat?.trim() ||
         !form.value.saluranKeluhan?.trim() ||
         !form.value.sumberAduan?.trim() ||
@@ -196,13 +194,15 @@ const submitForm = async () => {
     try {
         const currentUser = JSON.parse(localStorage.getItem('user') || '{}')
         const validIdUserCS = currentUser.idUser || currentUser.id || 'b554b7d4-a1b3-4617-b58a-1bb15fe1454f'
+        const noHpValue = form.value.noTelp?.trim() || '-'
+        const noKontakPdamValue = form.value.noPdam?.trim() || null
 
         if (form.value.id) {
             // Payload Update dengan menyertakan status asli item
             const payloadUpdate = {
                 namaPelanggan: form.value.namaPelanggan,
-                noHp: form.value.noTelp,
-                noKontakPdam: form.value.noPdam,
+                noHp: noHpValue,
+                noKontakPdam: noKontakPdamValue,
                 alamat: form.value.alamat,
                 saluranKeluhan: form.value.saluranKeluhan,
                 sumberAduan: form.value.sumberAduan,
@@ -215,8 +215,8 @@ const submitForm = async () => {
             // Payload Tambah Pelanggan Baru (menggunakan superServices)
             const payloadCreate = {
                 namaPelanggan: form.value.namaPelanggan,
-                noHp: form.value.noTelp,
-                noKontakPdam: form.value.noPdam,
+                noHp: noHpValue,
+                noKontakPdam: noKontakPdamValue,
                 alamat: form.value.alamat,
                 saluranKeluhan: form.value.saluranKeluhan,
                 sumberAduan: form.value.sumberAduan,
@@ -528,12 +528,12 @@ const formatStatus = (status) => {
 
                             <div>
                                 <label class="block text-xs font-medium mb-1.5">No. HP</label>
-                                <input v-model="form.noTelp" :disabled="isSubmitting" inputmode="numeric" @input="form.noTelp = form.noTelp.replace(/\D/g, '')" class="w-full bg-app-bg rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-[#427AA1] outline-none disabled:opacity-60">
+                                <input v-model="form.noTelp" :disabled="isSubmitting" type="text" class="w-full bg-app-bg rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-[#427AA1] outline-none disabled:opacity-60">
                             </div>
 
                             <div>
                                 <label class="block text-xs font-medium mb-1.5">No. Kontak PDAM</label>
-                                <input v-model="form.noPdam" :disabled="isSubmitting" inputmode="numeric" @input="form.noPdam = form.noPdam.replace(/\D/g, '')" class="w-full bg-app-bg rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-[#427AA1] outline-none disabled:opacity-60">
+                                <input v-model="form.noPdam" :disabled="isSubmitting" type="text" class="w-full bg-app-bg rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-[#427AA1] outline-none disabled:opacity-60">
                             </div>
 
                             <div>
