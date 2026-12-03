@@ -45,7 +45,7 @@ const triggerNotif = ({ idPengaduan, nomorPengaduan, status }) => {
   }
 
   const title = nomorPengaduan
-    ? `Pengaduan Baru #${nomorPengaduan}`
+    ? `Pelanggan Baru Masuk`
     : 'Pengaduan Pelanggan Baru'
   const message = `Pengaduan baru masuk (${status || 'PENDING'}). Klik untuk melihat detail.`
   const targetRoute = idPengaduan ? `/detail_pelanggan/${idPengaduan}` : '/daftar_pelanggan'
