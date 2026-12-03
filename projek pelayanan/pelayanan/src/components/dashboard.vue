@@ -182,7 +182,7 @@ const getStatusClass = (status) => {
       <!-- Area Tabel Pelanggan & History -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1">
         
-        <!-- Tabel Utama Pelanggan (Hanya On Progress & Pending) -->
+        <!-- Tabel Utama Pelanggan (Hanya On Progress & Pending, maksimal 4 terbaru) -->
         <div class="lg:col-span-2 bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-gray-100 h-full flex flex-col">
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-base md:text-lg font-bold md:font-normal text-app-text">Pelanggan</h2>
@@ -198,7 +198,7 @@ const getStatusClass = (status) => {
           <!-- Item Pelanggan -->
           <div v-else class="divide-y divide-gray-200 flex-1">
             <div 
-              v-for="item in listPelangganAktif.slice(0, 5)"
+              v-for="item in listPelangganAktif.slice(0, 4)"
               :key="item.idPengaduan"
               class="py-2.5 flex items-end justify-between hover:bg-gray-50 transition px-1 md:px-2 rounded-lg"
             >
