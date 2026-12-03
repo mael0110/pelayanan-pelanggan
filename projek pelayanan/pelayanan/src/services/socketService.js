@@ -6,45 +6,77 @@ const rawBaseUrl = import.meta.env.VITE_SOCKET_URL || apiClient.defaults.baseURL
 const SOCKET_URL = String(rawBaseUrl).replace(/\/api\/?$/, '').replace(/\/$/, '')
 
 let socket = null
+let sharedAudioCtx = null
 
-// Memainkan suara ting-tong bawaan browser (tanpa file .mp3)
+// 1. Daftarkan Service Worker agar notif sistem stabil di HP
+export const registerServiceWorker = async () => {
+  if ('serviceWorker' in navigator) {
+    try {
+      return await navigator.serviceWorker.register('/sw.js')
+    } catch (err) {
+      console.warn('Service Worker gagal didaftarkan:', err)
+    }
+  }
+  return null
+}
+
+// 2. Buka kunci audio saat pengguna menyentuh layar HP pertama kali
+export const unlockNotificationAudio = () => {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext
+    if (!AudioCtx) return
+
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new AudioCtx()
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume()
+    }
+  } catch (err) {
+    // Abaikan jika belum ada interaksi pengguna
+  }
+}
+
+// 3. Mainkan nada dering ting-tong
 export const playNotificationSound = () => {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext
     if (!AudioCtx) return
 
-    const ctx = new AudioCtx()
-    if (ctx.state === 'suspended') {
-      ctx.resume()
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new AudioCtx()
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume()
     }
 
-    const now = ctx.currentTime
+    const now = sharedAudioCtx.currentTime
 
     // Nada pertama (E5)
-    const osc1 = ctx.createOscillator()
-    const gain1 = ctx.createGain()
+    const osc1 = sharedAudioCtx.createOscillator()
+    const gain1 = sharedAudioCtx.createGain()
     osc1.type = 'sine'
     osc1.frequency.setValueAtTime(659.25, now)
-    gain1.gain.setValueAtTime(0.18, now)
+    gain1.gain.setValueAtTime(0.35, now)
     gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.25)
     osc1.connect(gain1)
-    gain1.connect(ctx.destination)
+    gain1.connect(sharedAudioCtx.destination)
     osc1.start(now)
     osc1.stop(now + 0.25)
 
     // Nada kedua (C6)
-    const osc2 = ctx.createOscillator()
-    const gain2 = ctx.createGain()
+    const osc2 = sharedAudioCtx.createOscillator()
+    const gain2 = sharedAudioCtx.createGain()
     osc2.type = 'sine'
     osc2.frequency.setValueAtTime(1046.5, now + 0.14)
-    gain2.gain.setValueAtTime(0.22, now + 0.14)
+    gain2.gain.setValueAtTime(0.4, now + 0.14)
     gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.55)
     osc2.connect(gain2)
-    gain2.connect(ctx.destination)
+    gain2.connect(sharedAudioCtx.destination)
     osc2.start(now + 0.14)
     osc2.stop(now + 0.55)
   } catch (err) {
-    console.warn('Suara notifikasi ditahan browser sampai ada klik di halaman:', err)
+    console.warn('Suara notifikasi menunggu interaksi layar:', err)
   }
 }
 
@@ -58,23 +90,33 @@ export const requestBrowserNotificationPermission = async () => {
   return false
 }
 
-export const showSystemNotification = (title, body, targetUrl = '/daftar_pelanggan') => {
+// 4. Tampilkan notifikasi sistem lewat Service Worker (wajib untuk HP)
+export const showSystemNotification = async (title, body, targetUrl = '/daftar_pelanggan') => {
   if (!('Notification' in window) || Notification.permission !== 'granted') return
 
   const iconUrl = `${logoPald}${logoPald.includes('?') ? '&' : '?'}v=${Date.now()}`
-
-  const notif = new Notification(title, {
+  const options = {
     body,
     icon: iconUrl,
     badge: iconUrl,
-    tag: `pengaduan-${Date.now()}`
-  })
+    vibrate: [200, 100, 200],
+    tag: `pengaduan-${Date.now()}`,
+    data: { url: targetUrl }
+  }
 
+  if ('serviceWorker' in navigator) {
+    const reg = (await navigator.serviceWorker.getRegistration('/sw.js')) || (await registerServiceWorker())
+    if (reg && reg.showNotification) {
+      reg.showNotification(title, options)
+      return
+    }
+  }
+
+  // Fallback desktop
+  const notif = new Notification(title, options)
   notif.onclick = () => {
     window.focus()
-    if (targetUrl) {
-      window.location.href = targetUrl
-    }
+    if (targetUrl) window.location.href = targetUrl
     notif.close()
   }
 }
@@ -87,16 +129,23 @@ export const connectSocket = ({ onPengaduanCreated } = {}) => {
     return socket
   }
 
+  const isVercel = SOCKET_URL.includes('vercel.app')
+
   socket = io(SOCKET_URL, {
     auth: { token },
-    transports: ['websocket', 'polling'],
-    reconnection: true
+    transports: isVercel ? ['polling'] : ['websocket', 'polling'],
+    reconnection: !isVercel,
+    reconnectionAttempts: 3
   })
 
   socket.on('pengaduan:created', (notification) => {
     if (typeof onPengaduanCreated === 'function') {
       onPengaduanCreated(notification)
     }
+  })
+
+  socket.on('connect_error', () => {
+    // Fallback ditangani interval polling di layout.vue
   })
 
   return socket

@@ -10,7 +10,9 @@ import {
   disconnectSocket,
   requestBrowserNotificationPermission,
   showSystemNotification,
-  playNotificationSound
+  playNotificationSound,
+  registerServiceWorker,
+  unlockNotificationAudio
 } from '@/services/socketService.js'
 
 const router = useRouter()
@@ -117,6 +119,12 @@ const bukaDetailNotif = () => {
 }
 
 onMounted(async () => {
+  // Buka kunci audio HP pada sentuhan pertama
+  window.addEventListener('touchstart', unlockNotificationAudio, { once: true })
+  window.addEventListener('click', unlockNotificationAudio, { once: true })
+
+  // Daftarkan Service Worker & minta izin notifikasi
+  await registerServiceWorker()
   await requestBrowserNotificationPermission()
   await checkNewPengaduan()
 
